@@ -1,3 +1,9 @@
+# Thali by Step2gether Social Foundation
+
+**New charity-first relaunch:** See [Thali relaunch MVP](thali-relaunch/README.md) for the modern food rescue platform, charity sponsorship, student support and AWS preview deployment plan. The original Thali pages below remain preserved as legacy material.
+
+---
+
 # Thali https://piyushsahu99.github.io/-THALI.NEW/
 
 Welcome to Thali! Thali is a web platform dedicated to providing affordable and nutritious food options while combating food wastage. Our mission is to make a positive impact on society by offering homemade meals at affordable prices.

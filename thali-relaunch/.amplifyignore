@@ -1,0 +1,6 @@
+backend/
+tests/
+template.yaml
+.aws-sam/
+.env*
+.secrets/

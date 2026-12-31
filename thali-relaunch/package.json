@@ -1,0 +1,11 @@
+{
+  "name": "thali-step2gether",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "python3 -m unittest discover -s tests -v",
+    "dev": "python3 -m http.server 4173 --directory web"
+  },
+  "engines": {"node": ">=20"}
+}
