@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Thali by Step2gether Social Foundation. Share surplus food, support meal drives, volunteer and help students.">
+  <meta name="theme-color" content="#244637">
+  <title>Thali | Every meal matters</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="config.js"></script>
+  <script defer src="core.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="nav-container">
+      <a class="brand" href="#home" aria-label="Thali by Step2gether, home">
+        <span class="brand-symbol" aria-hidden="true">🍽</span><span class="brand-text"><strong>thali<span>.</span></strong><small>STEP2GETHER</small></span>
+      </a>
+      <button id="menu-toggle" class="menu-toggle" aria-expanded="false" aria-controls="navigation">Menu</button>
+      <nav id="navigation" aria-label="Main navigation">
+        <a href="#how">How it works</a><a href="#programs">Our programs</a><a href="#impact">Impact</a>
+        <button class="text-button" data-open="track">Track request</button>
+        <button class="btn primary small" data-open="food">Donate food <span aria-hidden="true">↗</span></button>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="demo-notice" id="demo-notice" hidden>Preview mode — requests stay in this session and are not sent to the foundation.</div>
+    <section class="hero wrap" id="home">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="tiny-dot"></span> Community-powered food rescue</div>
+        <h1>Good food.<br>Better futures.<br><em>For everyone.</em></h1>
+        <p>Give surplus food a second life. Help Step2gether connect restaurants, messes, events and caring people with communities that need a meal.</p>
+        <div class="button-row"><button class="btn primary" data-open="food">Request a food pickup <span aria-hidden="true">↗</span></button><button class="btn outline" data-open="sponsor">Sponsor meals</button></div>
+        <div class="hero-foot"><span>✓</span> Community-led <span>·</span> Meal-by-meal accountability</div>
+      </div>
+      <figure class="hero-photo">
+        <img src="assets/hero.webp" alt="Illustrative photograph of volunteers preparing meals in a community kitchen" width="1200" height="800">
+        <figcaption><span class="caption-symbol" aria-hidden="true">♥</span><div><strong>Food with dignity.</strong><small>From surplus to support.</small></div></figcaption>
+        <span class="photo-label">Illustrative image</span>
+      </figure>
+    </section>
+    <section class="impact-band" id="impact" aria-labelledby="impact-title">
+      <div class="wrap impact-layout">
+        <div class="impact-intro"><h2 id="impact-title">Every meal counts.</h2><p id="impact-info">Only verified distributions count towards our impact.</p></div>
+        <div class="metric"><strong id="served">—</strong><span>Meals distributed</span></div>
+        <div class="metric"><strong id="rescued">—</strong><span>Food rescues completed</span></div>
+        <div class="metric"><strong id="drives">—</strong><span>Charity drives completed</span></div>
+        <div class="metric"><strong id="students">—</strong><span>Student cases supported</span></div>
+      </div>
+    </section>
+    <section class="wrap section" id="programs">
+      <div class="section-head"><div><div class="eyebrow">OUR PROGRAMS</div><h2>One community. Many ways to help.</h2></div><p>Choose how you want to make a difference. Every request is reviewed by the foundation team.</p></div>
+      <div class="program-grid">
+        <article class="program food"><div class="program-icon" aria-hidden="true">▤</div><span class="program-kicker">FOOD RESCUE</span><h3>Share surplus food</h3><p>Restaurants, hostels, messes and event kitchens can request a pickup of safe, untouched surplus meals.</p><button class="link-button" data-open="food">Offer surplus food <span>↗</span></button></article>
+        <article class="program drives"><div class="program-icon" aria-hidden="true">♡</div><span class="program-kicker">MEAL DRIVES</span><h3>Fund a meal drive</h3><p>Support planned food distributions near hospitals, railway stations and other community locations.</p><button class="link-button" data-open="sponsor">Pledge support <span>↗</span></button></article>
+        <article class="program student"><div class="program-icon" aria-hidden="true">✦</div><span class="program-kicker">STUDENT SUPPORT</span><h3>Help students thrive</h3><p>Request or offer support with meals, educational essentials and community opportunities.</p><button class="link-button" data-open="student">Student support <span>↗</span></button></article>
+      </div>
+    </section>
+    <section class="how-section" id="how">
+      <div class="wrap section">
+        <div class="section-head"><div><div class="eyebrow">THE FOOD RESCUE JOURNEY</div><h2>From your kitchen to someone's plate.</h2></div><p>Simple coordination, careful food checks and transparent reporting.</p></div>
+        <ol class="steps">
+          <li><span class="step-num">1</span><h3>Tell us what's available</h3><p>Share food type, portions, preparation time and pickup details.</p></li>
+          <li><span class="step-num">2</span><h3>Our team reviews</h3><p>We confirm suitability, pickup capacity and the distribution plan before acceptance.</p></li>
+          <li><span class="step-num">3</span><h3>Collect &amp; distribute</h3><p>Volunteers coordinate transport and distribute only accepted food at approved locations.</p></li>
+          <li><span class="step-num">4</span><h3>See the impact</h3><p>Your tracking reference shows progress and the actual meals distributed.</p></li>
+        </ol>
+        <div class="safety-note"><strong>Food safety first.</strong> We accept only suitable, untouched food; collection depends on review, storage conditions, timing and team availability. Never offer food that is spoiled, contaminated or returned from plates.</div>
+      </div>
+    </section>
+    <section class="wrap section join-section">
+      <div class="join-main"><div class="eyebrow">JOIN THE MOVEMENT</div><h2>Let's build a kinder city together.</h2><p>Whether you are a student, restaurant owner, organisation or community member, there's a way to join us.</p><div class="button-row"><button class="btn primary" data-open="volunteer">Become a volunteer ↗</button><button class="btn outline" data-open="partner">Partner with us</button></div></div>
+      <aside class="trust-box"><div class="eyebrow">ABOUT THE FOUNDATION</div><h3>Step2gether Social Foundation</h3><p>Our community work brings together food rescue, charitable meal distribution and student support.</p><p>A Section 8 registered company, as stated by the foundation. Registration and donation receipt details will be confirmed before launch.</p><button class="link-button" data-open="contact">Contact the foundation ↗</button></aside>
+    </section>
+  </main>
+  <footer><div class="wrap footer-main"><div><a class="brand footer-brand" href="#home"><span class="brand-symbol" aria-hidden="true">🍽</span><span class="brand-text"><strong>thali<span>.</span></strong><small>STEP2GETHER</small></span></a><p>Every meal matters. Every act of kindness counts.</p></div><div><h3>Get involved</h3><button data-open="food">Donate surplus food</button><button data-open="sponsor">Sponsor a drive</button><button data-open="volunteer">Volunteer</button></div><div><h3>Resources</h3><button data-open="track">Track your request</button><button data-open="privacy">Privacy &amp; safety</button><button data-open="contact">Contact</button><a href="team.html">Team workspace ↗</a></div></div><div class="wrap footer-bottom"><span>Thali · An initiative of Step2gether Social Foundation</span><span>Made for community care.</span></div></footer>
+  <dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-top"><div><div class="eyebrow" id="dialog-kicker">THALI</div><h2 id="dialog-title"></h2></div><button class="close" id="dialog-close" aria-label="Close dialog">×</button></div><div id="dialog-content"></div></dialog>
+  <div id="toast" role="status" class="toast" hidden></div>
+</body>
+</html>

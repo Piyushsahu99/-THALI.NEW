@@ -1,0 +1,246 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Thali community request and impact API - private coordinator access and verified, atomic meal accounting.
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+  com.aws.cloudformation.Context:
+    arch: Amplify static frontend -> HTTPS HTTP API -> synchronous Lambda -> DynamoDB; Cognito coordinator authentication.
+    must:
+      - Never expose request contact or location details via public tracking or impact routes.
+      - Only the coordinator workflow can commit a verified distribution.
+    ref:
+      - at: thali-relaunch/README.md
+        has: deployment and pilot limitations
+Parameters:
+  FrontendOrigin:
+    Type: String
+    Description: Exact HTTPS origin of the Amplify environment, without a trailing slash.
+    AllowedPattern: '^https://[A-Za-z0-9.-]+$'
+  CognitoDomainPrefix:
+    Type: String
+    Description: Unique available Cognito hosted sign-in domain prefix; lowercase letters numbers and hyphens.
+    AllowedPattern: '^[a-z0-9]([a-z0-9-]{1,61}[a-z0-9])$'
+Transform: AWS::Serverless-2016-10-31
+Resources:
+  Requests:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Stores private requests, audit records, unique distribution markers and aggregate totals in one transactional table.
+        must:
+          - Retain data across stack deletion or replacement.
+          - Queue index only for coordinator API; public aggregate and tracker use projected DTOs.
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: queuePk
+          AttributeType: S
+        - AttributeName: queueSk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: RequestQueue
+          KeySchema:
+            - AttributeName: queuePk
+              KeyType: HASH
+            - AttributeName: queueSk
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+  CoordinatorPool:
+    Type: AWS::Cognito::UserPool
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Invitation-only foundation coordinator authentication, separate from public requests.
+        must:
+          - Do not enable self-registration.
+          - Require MFA and the Coordinators group for queue access.
+    Properties:
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      MfaConfiguration: 'ON'
+      EnabledMfas: [SOFTWARE_TOKEN_MFA]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: verified_email
+            Priority: 1
+  Coordinators:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      UserPoolId: !Ref CoordinatorPool
+      GroupName: Coordinators
+      Description: Foundation staff permitted to view and update requests.
+  CoordinatorClient:
+    Type: AWS::Cognito::UserPoolClient
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Browser public client using authorization code flow with PKCE.
+        must:
+          - No client secret or implicit grant.
+          - Exact approved callback URI.
+    Properties:
+      UserPoolId: !Ref CoordinatorPool
+      GenerateSecret: false
+      PreventUserExistenceErrors: ENABLED
+      SupportedIdentityProviders: [COGNITO]
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid]
+      CallbackURLs: [!Sub '${FrontendOrigin}/team.html']
+      LogoutURLs: [!Sub '${FrontendOrigin}/team.html']
+      AccessTokenValidity: 15
+      IdTokenValidity: 15
+      RefreshTokenValidity: 1
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+  CoordinatorDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Ref CognitoDomainPrefix
+      UserPoolId: !Ref CoordinatorPool
+  ApiLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 30
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Public intake and redacted tracking plus JWT protected coordinator routes.
+        must:
+          - Authorizer on all admin routes; handler also checks access token and group.
+          - CORS limited to approved frontend origin; logs exclude request body and tracking path.
+    Properties:
+      StageName: '$default'
+      CorsConfiguration:
+        AllowOrigins: [!Ref FrontendOrigin]
+        AllowHeaders: [Content-Type, Authorization]
+        AllowMethods: [GET, POST, PATCH, OPTIONS]
+        MaxAge: 300
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+      AccessLogSettings:
+        DestinationArn: !GetAtt ApiLogs.Arn
+        Format: '{"requestId":"$context.requestId","routeKey":"$context.routeKey","status":"$context.status","responseLength":"$context.responseLength"}'
+      Auth:
+        Authorizers:
+          CoordinatorJwt:
+            IdentitySource: '$request.header.Authorization'
+            JwtConfiguration:
+              audience: [!Ref CoordinatorClient]
+              issuer: !Sub 'https://cognito-idp.${AWS::Region}.${AWS::URLSuffix}/${CoordinatorPool}'
+  FunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-api'
+      RetentionInDays: 30
+  HandlerRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Narrow access to the Thali table, its queue index and its own logs; no broad managed policies.
+        must:
+          - No unrelated tables, resources or administrative permissions.
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ThaliData
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:ConditionCheckItem]
+                Resource: !GetAtt Requests.Arn
+              - Effect: Allow
+                Action: dynamodb:Query
+                Resource: !Sub '${Requests.Arn}/index/RequestQueue'
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${AWS::StackName}-api:*'
+  Handler:
+    Type: AWS::Serverless::Function
+    DependsOn: FunctionLogs
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Synchronous API handler validates intake, controls state transitions and writes atomic audit and impact updates.
+        must:
+          - No PII in logs or public response.
+          - Transactional distribution deduplication and optimistic version checks.
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-api'
+      CodeUri: backend/
+      Handler: handler.lambda_handler
+      Runtime: python3.12
+      MemorySize: 256
+      Timeout: 10
+      Role: !GetAtt HandlerRole.Arn
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref Requests
+      Events:
+        Intake:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: /requests, Method: POST}
+        Tracking:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: '/track/{id}', Method: GET}
+        Impact:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: /impact, Method: GET}
+        Queue:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /admin/requests
+            Method: GET
+            Auth: {Authorizer: CoordinatorJwt}
+        Update:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: '/admin/requests/{id}'
+            Method: PATCH
+            Auth: {Authorizer: CoordinatorJwt}
+Outputs:
+  ApiBase:
+    Description: HTTPS backend API URL.
+    Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+  CognitoDomain:
+    Description: Hosted coordinator OAuth origin.
+    Value: !Sub 'https://${CognitoDomainPrefix}.auth.${AWS::Region}.amazoncognito.com'
+  CognitoClientId:
+    Description: Public browser OAuth client ID.
+    Value: !Ref CoordinatorClient
+  UserPoolId:
+    Description: Pool ID used to provision authorised coordinator accounts.
+    Value: !Ref CoordinatorPool
